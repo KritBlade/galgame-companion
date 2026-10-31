@@ -258,8 +258,6 @@ const RE_THINK_MARKUP = /<\/?think(?:ing)?(?:_[a-z0-9]+)*>/gi;
 const RE_TRAILING_SELF_CLOSING_RUN = /(?:\s*<[A-Za-z][\w:.-]*(?:\s[^<>]*)?\/>)+\s*$/;
 const RE_SELF_CLOSING_TAG = /<[A-Za-z][\w:.-]*(?:\s[^<>]*)?\/>/g;
 const RE_ENVELOPE_TAG_NAME = /^(?:maintext|gametxt)$/i;
-const RE_ENVELOPE_CLOSE_ANY = /<\/(?:maintext|gametxt)>/i;
-const RE_UPDATEVAR_OPEN = /<UpdateVariable>/i;
 
 // ── §0 where the envelope is ─────────────────────────────────────────────────
 // A reasoning block QUOTES the reply's own tags while it plans its output — a <thinking> block listed
@@ -705,31 +703,6 @@ export function awaitsEnvelopeRepair(deferred) {
 /** Whether a shape that deferred for `deferred` gets its envelope repaired now (§4d). */
 export function shouldRepairEnvelope(deferred, { isTurnBusy, isAtLastCall }) {
   return awaitsEnvelopeRepair(deferred) && (isAtLastCall || !isTurnBusy);
-}
-
-// ── §4e incomplete-reply detection ───────────────────────────────────────────
-// TWO independent ways a generation can end without a usable turn, and the player must be told
-// about BOTH because the consequence is identical and invisible: the prose advanced the story and
-// the ENGINE DID NOT MOVE. Next turn the narrator reads that prose as fact while stat_data says it
-// never happened, and the divergence compounds silently from there.
-//
-//   • envelope    — no </maintext>|</gametxt> after the open. Cut off mid-output; also breaks galgame's parser.
-//   • no-updatevar— envelope closed, but no <UpdateVariable> after its open. Either the cut landed after
-//                   the closing tag, or the narrator simply omitted it. Either way RES gets no
-//                   Intent, resolves nothing, and the reply LOOKS complete — which makes this the
-//                   more dangerous of the two.
-// Tags a reasoning block quotes (§0) count for neither: a CoT that lists `<UpdateVariable>` among the
-// blocks it plans to write would otherwise vouch for a block the reply never carries.
-//
-// A greeting / imported first message legitimately has no <UpdateVariable>, so id 0 is exempt.
-export function incompleteReplyReason(raw, id) {
-  if (id === 0) return null;                            // greeting: no engine turn is expected
-  const text = String(raw == null ? '' : raw);
-  const env = locateEnvelope(text);
-  if (!env.kind) return null;                           // not a galgame-format reply at all
-  if (!firstOutsideReasoning(RE_ENVELOPE_CLOSE_ANY, text, env.open.end, env.reasoning)) return 'envelope';
-  if (!firstOutsideReasoning(RE_UPDATEVAR_OPEN, text, env.open.end, env.reasoning)) return 'no-updatevar';
-  return null;
 }
 
 // Which owed repairs to run when the turn finishes. `pending` maps message id → the chat key it was

@@ -5,7 +5,7 @@ import {
   shapeMessage, sceneName, sceneUid, shortHash, uidOfSceneName, chatKeyOfSceneName, hasPendingPic,
   SCENE_NAME_RE, LEGACY_SCENE_NAME_RE, parseCombatLog, countCombatLogStrayTags, repairTruncatedEnvelope, synthesizeEnvelope,
   shapeAndWriteWhenSettled, awaitsEnvelopeRepair, shouldRepairEnvelope, envelopeRepairsToRun, locateEnvelope,
-  incompleteReplyReason, lastCallShapedText, shouldRetryEnvelopeAfterLastCall,
+  lastCallShapedText, shouldRetryEnvelopeAfterLastCall,
 } from '../src/features/beat-shaper/beat-shaper-core.js';
 
 describe('lastCallShapedText — what the shaping hands back into mvu-helper\'s write', () => {
@@ -803,32 +803,6 @@ describe('a plain <img> — a card\'s own image — gets a backdrop too', () => 
       const r = shapeMessage(`<think>planning ${logo}</think>\nWelcome.`, mint());
       expect(r.changed).toBe(false);
     });
-  });
-});
-
-// The toast that tells the player a turn applied no state. Moved out of the host file so it can be tested
-// (L6); the quoted-tag case is why: a CoT listing `<UpdateVariable>` vouched for a block the reply lacked.
-describe('incompleteReplyReason (§4e)', () => {
-  it('a complete reply is not incomplete', () => {
-    expect(incompleteReplyReason('<maintext>\n<p>a</p>\n</maintext>\n<UpdateVariable>x</UpdateVariable>', 5)).toBe(null);
-  });
-  it('an envelope with no close is cut off', () => {
-    expect(incompleteReplyReason('<maintext>\n<p>a</p>', 5)).toBe('envelope');
-  });
-  it('a closed envelope with no <UpdateVariable> applied no state', () => {
-    expect(incompleteReplyReason('<gametxt>\n<p>a</p>\n</gametxt>', 5)).toBe('no-updatevar');
-  });
-  it('an <UpdateVariable> the reasoning only QUOTES does not count', () => {
-    const raw = '<thinking>I will end with `<UpdateVariable>`.</thinking>\n<maintext>\n<p>a</p>\n</maintext>';
-    expect(incompleteReplyReason(raw, 5)).toBe('no-updatevar');
-  });
-  it('a </maintext> the reasoning only QUOTES does not close a truncated reply', () => {
-    const raw = '<thinking>close with `</maintext>`</thinking>\n<maintext>\n<p>a</p>';
-    expect(incompleteReplyReason(raw, 5)).toBe('envelope');
-  });
-  it('the greeting and ordinary chat messages are exempt', () => {
-    expect(incompleteReplyReason('<maintext>\n<p>a</p>', 0)).toBe(null);
-    expect(incompleteReplyReason('Hello there.', 5)).toBe(null);
   });
 });
 

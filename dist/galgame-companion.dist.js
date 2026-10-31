@@ -1,9 +1,9 @@
-// galgame-companion v0.9.25
+// galgame-companion v0.9.26
 (() => {
   // src/env.js
   var SCRIPT_NAME = "galgame-companion";
-  var VERSION = "0.9.25";
-  var BUILD = "75de8f3";
+  var VERSION = "0.9.26";
+  var BUILD = "eb31465";
   var DOC = typeof window !== "undefined" && window.parent && window.parent.document || (typeof document !== "undefined" ? document : null);
   var topWindow = typeof window !== "undefined" && (window.parent || window) || globalThis;
   var MVU_HELPER_EXT = "mvu-helper";
@@ -3106,8 +3106,6 @@
   var RE_TRAILING_SELF_CLOSING_RUN = /(?:\s*<[A-Za-z][\w:.-]*(?:\s[^<>]*)?\/>)+\s*$/;
   var RE_SELF_CLOSING_TAG = /<[A-Za-z][\w:.-]*(?:\s[^<>]*)?\/>/g;
   var RE_ENVELOPE_TAG_NAME = /^(?:maintext|gametxt)$/i;
-  var RE_ENVELOPE_CLOSE_ANY = /<\/(?:maintext|gametxt)>/i;
-  var RE_UPDATEVAR_OPEN = /<UpdateVariable>/i;
   function reasoningSpans(events) {
     const spans = [];
     for (const e of events) {
@@ -3299,15 +3297,6 @@ ${out.slice(proseAt)}`;
   }
   function shouldRepairEnvelope(deferred, { isTurnBusy: isTurnBusy2, isAtLastCall }) {
     return awaitsEnvelopeRepair(deferred) && (isAtLastCall || !isTurnBusy2);
-  }
-  function incompleteReplyReason(raw, id) {
-    if (id === 0) return null;
-    const text = String(raw == null ? "" : raw);
-    const env = locateEnvelope(text);
-    if (!env.kind) return null;
-    if (!firstOutsideReasoning(RE_ENVELOPE_CLOSE_ANY, text, env.open.end, env.reasoning)) return "envelope";
-    if (!firstOutsideReasoning(RE_UPDATEVAR_OPEN, text, env.open.end, env.reasoning)) return "no-updatevar";
-    return null;
   }
   function envelopeRepairsToRun(pending2, chatKey) {
     const run = [];
@@ -3642,15 +3631,6 @@ ${body.replace(/^\n+/, "")}`;
   }
   var deferralLogged = /* @__PURE__ */ new Set();
   var pendingEnvelopeRepairs = /* @__PURE__ */ new Map();
-  var incompleteToasted = /* @__PURE__ */ new Set();
-  function toastIncompleteReply(id, reason) {
-    const key = `${id}:${reason}`;
-    if (incompleteToasted.has(key)) return;
-    incompleteToasted.add(key);
-    const why = reason === "envelope" ? "the reply was CUT OFF mid-output" : "the reply carries no <UpdateVariable> block";
-    warnToast(`Incomplete reply (message ${id}): ${why}, so NO game state was applied this turn — stats, time and relationships did not move. Regenerate this message.`);
-    log.warn(`beat-shaper msg=${id}: incomplete reply (${reason}) — no state applied this turn; player advised to regenerate.`);
-  }
   function currentChatId() {
     try {
       const getter = topWindow.getCurrentChatId;
@@ -3721,10 +3701,6 @@ ${cot}` : cot;
   function shapeWithRepair(id, raw, mintUid, { isAtLastCall = false, isQuiet = false } = {}) {
     let { text, changed, deferred, stats } = shapeMessage(raw, mintUid);
     if (shouldRepairEnvelope(deferred, { isTurnBusy: isTurnBusy(), isAtLastCall })) {
-      if (!isQuiet) {
-        const reason = incompleteReplyReason(raw, id);
-        if (reason) toastIncompleteReply(id, reason);
-      }
       const repair = deferred === "no-envelope" ? null : repairTruncatedEnvelope(raw);
       const synth = repair ? null : synthesizeEnvelope(raw);
       if (!repair && synth) {
@@ -3754,15 +3730,7 @@ ${cot}` : cot;
     if (!Number.isFinite(id) || id < 0) return;
     if (inFlight.has(id)) return;
     if (!topWindow.galgame) return;
-    const raw = rawMessage2(id);
-    if (raw === null) return;
-    if (!isTurnBusy()) {
-      const reason = incompleteReplyReason(raw, id);
-      if (reason) toastIncompleteReply(id, reason);
-      else incompleteToasted.forEach((k) => {
-        if (k.startsWith(`${id}:`)) incompleteToasted.delete(k);
-      });
-    }
+    if (rawMessage2(id) === null) return;
     inFlight.add(id);
     try {
       const { outcome, result, settledRounds, unsettled } = await shapeAndWriteWhenSettled({

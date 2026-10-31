@@ -1,5 +1,5 @@
 // galgame-companion · beat-shaper — deterministic reshaping of AI replies into galgame's beat
-// contract (plan: mvu-helper plans/GALGAME_DUMB_TERMINAL_PLAN.md §4 C1). v0.13
+// contract (plan: mvu-helper plans/GALGAME_DUMB_TERMINAL_PLAN.md §4 C1). v0.14
 //
 // Event-driven wrapper around the pure transform in beat-shaper-core.js: on MESSAGE_RECEIVED /
 // MESSAGE_UPDATED, read the floor's raw text (TH getChatMessages), shape it, and write it back
@@ -34,10 +34,10 @@
 //   first shape — including the leaked-<think> strip — lands before MVU parses the reply and before
 //   mvu-helper's resolver turns the card's caption tags into text.
 
-import { topWindow, log, warnToast } from '../../env.js';
+import { topWindow, log } from '../../env.js';
 import {
   shapeMessage, sceneUid, shortHash, repairTruncatedEnvelope, synthesizeEnvelope, shapeAndWriteWhenSettled,
-  awaitsEnvelopeRepair, shouldRepairEnvelope, envelopeRepairsToRun, incompleteReplyReason, lastCallShapedText,
+  awaitsEnvelopeRepair, shouldRepairEnvelope, envelopeRepairsToRun, lastCallShapedText,
   shouldRetryEnvelopeAfterLastCall,
 } from './beat-shaper-core.js';
 import { isTurnBusy, onTurnPhaseClosed } from '../galgame-quirks/index.js';
@@ -77,24 +77,6 @@ const deferralLogged = new Set(); // one deferral log per floor per reason — n
 // Replies whose envelope repair was deferred because the turn was still busy (core §4d): message id →
 // the chat key it was deferred in. Retried when mvu-helper's last turn phase closes.
 const pendingEnvelopeRepairs = new Map();
-// One incomplete-reply toast per message, keyed `${id}:${reason}`. Without this the GENERATION_ENDED
-// retry + every later MESSAGE_UPDATED (image splices) would each re-toast the same dead turn.
-const incompleteToasted = new Set();
-
-// ── incomplete-reply toast (§4e) ─────────────────────────────────────────────
-// The decision lives in core (incompleteReplyReason). The player-facing half. Deliberately says REGENERATE rather than "continue": a continue can
-// truncate again at the same ceiling and leaves a stitched reply, while a regenerate is one action
-// with a clean result. Nothing is auto-recovered — that is the user's call to make, not ours.
-function toastIncompleteReply(id, reason) {
-  const key = `${id}:${reason}`;
-  if (incompleteToasted.has(key)) return;
-  incompleteToasted.add(key);
-  const why = reason === 'envelope'
-    ? 'the reply was CUT OFF mid-output'
-    : 'the reply carries no <UpdateVariable> block';
-  warnToast(`Incomplete reply (message ${id}): ${why}, so NO game state was applied this turn — stats, time and relationships did not move. Regenerate this message.`);
-  log.warn(`beat-shaper msg=${id}: incomplete reply (${reason}) — no state applied this turn; player advised to regenerate.`);
-}
 
 // ── chat identity (feeds the scene uid's chatKey half, core §2.1) ─────────────
 // SillyTavern's chat id, resolved in galgame's OWN order (its special-cg-trigger.js
@@ -201,9 +183,8 @@ function stashStrippedReasoning(id, cot, { shouldPaint = true } = {}) {
 
 // Shape one raw text, including the §4b/§4c envelope repair. Called once per round of the write loop
 // (core shapeAndWriteWhenSettled), so every round's fresh read gets the same treatment, and from
-// mvu-helper's last call with `isAtLastCall`. `isQuiet` leaves the player's toast and the repair's
-// warnings to the call that hands the text back: the last call's prepare shapes the same text its apply
-// shapes next.
+// mvu-helper's last call with `isAtLastCall`. `isQuiet` leaves the repair's warnings to the call that
+// hands the text back: the last call's prepare shapes the same text its apply shapes next.
 function shapeWithRepair(id, raw, mintUid, { isAtLastCall = false, isQuiet = false } = {}) {
   let { text, changed, deferred, stats } = shapeMessage(raw, mintUid);
 
@@ -215,13 +196,8 @@ function shapeWithRepair(id, raw, mintUid, { isAtLastCall = false, isQuiet = fal
   // once — see repairTruncatedEnvelope).
   // Repair, then re-shape the repaired text so this turn still gets its normal treatment.
   if (shouldRepairEnvelope(deferred, { isTurnBusy: isTurnBusy(), isAtLastCall })) {
-    // Tell the player BEFORE the repair: it fixes the display, never the lost turn, and a repaired reply
-    // looks healthy afterwards (§4e). One toast per message and reason, so the event path's own toast
-    // is not repeated.
-    if (!isQuiet) {
-      const reason = incompleteReplyReason(raw, id);
-      if (reason) toastIncompleteReply(id, reason);
-    }
+    // The repair fixes the display, never the lost turn. Telling the player that the turn recorded nothing
+    // is mvu-helper's job (its reply check: a cut reply, or a missing <UpdateVariable> the card promised).
     // §4c runs ONLY here, never inside shapeMessage: a synthesized tag is WRITTEN to the message, so
     // doing it mid-stream would freeze a boundary the rest of the reply was about to move.
     // It also outranks §4b on the missing-OPEN case, which §4b cannot address at all.
@@ -263,17 +239,7 @@ async function onMessageEvent(messageId) {
   // galgame absent → its parser will never read the shaping; don't rewrite the user's chat text.
   if (!topWindow.galgame) return;
 
-  const raw = rawMessage(id);
-  if (raw === null) return;
-
-  // Tell the player BEFORE any repair — the repair fixes the display, never the lost turn, and a
-  // repaired message looks healthy afterwards. Only once the TURN is finished: mid-stream every reply
-  // is legitimately "incomplete", and so is one whose POST pass has not written its block yet.
-  if (!isTurnBusy()) {
-    const reason = incompleteReplyReason(raw, id);
-    if (reason) toastIncompleteReply(id, reason);
-    else incompleteToasted.forEach((k) => { if (k.startsWith(`${id}:`)) incompleteToasted.delete(k); });
-  }
+  if (rawMessage(id) === null) return;   // no such floor
 
   // In flight for the WHOLE loop: an event for this floor arriving while a prerequisite settles is
   // skipped, and the loop's next fresh read is what picks up the text it brought.

@@ -12,7 +12,7 @@ It never edits galgame. galgame sits in your Tavern Helper script library untouc
 - **An MVU card written in galgame's format,** with the story in `<maintext>` or `<gametxt>` and an `<UpdateVariable>` block in every reply. ArtificKoi is one.
 - **MVU Helper 0.3.290 or later** for the pictures, the status menu and the game's own controls. Without it, those parts don't show up, and the rest still works.
 
-It's built for MVU cards. On a galgame-format card with no MVU, every reply without an `<UpdateVariable>` gets an "Incomplete reply" warning, because galgame-companion reads a missing block as a turn the game never applied.
+It's built for MVU cards. A reply that changed nothing in the game is MVU Helper's to report, not galgame-companion's: MVU Helper warns when the card's game pack or plugin promises an `<UpdateVariable>` in every reply.
 
 ## Install
 
@@ -29,10 +29,10 @@ The one catch: jsDelivr caches it for up to **12 hours**, so a new release can t
 **Pinned to one release,** for a card you ship, so it never changes under your players:
 
 ```js
-import 'https://cdn.jsdelivr.net/gh/KritBlade/galgame-companion@v0.9.25/dist/galgame-companion.dist.js'
+import 'https://cdn.jsdelivr.net/gh/KritBlade/galgame-companion@v0.9.26/dist/galgame-companion.dist.js'
 ```
 
-`@v0.9.25` is the release. To update, bump the number.
+`@v0.9.26` is the release. To update, bump the number.
 
 When it loads, the console prints one line, `[galgame-companion] v0.9.18 · build <hash>`, and `window.__galgameCompanion` is there. That's how you know it's running, and which release you got.
 
@@ -81,7 +81,6 @@ galgame reads a reply as `<p>` lines inside `<maintext>`. A model doesn't always
 
 - **The prose goes into galgame's `<p>` lines,** with a `<background scene>` at every picture, so each picture becomes the backdrop at its place.
 - **Clean-up:** `<gametxt>` becomes `<maintext>`. Reasoning that leaked into the reply moves to SillyTavern's reasoning box. A story cut off before its closing tag is closed. Each `<combat_log>` roll line moves into the prose, at the `<roll/>` marker where that check happens.
-- **"Incomplete reply" warning.** A reply cut off mid-story, or one with no `<UpdateVariable>`, gets a toast. Both look finished, and both mean the game state didn't move while the story did. The greeting is exempt.
 
 It runs on every new and edited AI reply, and only when galgame is installed. With mvu-helper, the shaping joins mvu-helper's own write of the reply, so a reply with pictures refreshes once.
 
