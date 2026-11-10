@@ -1,4 +1,4 @@
-// galgame-companion · image-regen — surface mvu-helper's per-image "Regenerate" control on galgame's GUI. v0.5
+// galgame-companion · image-regen — surface mvu-helper's per-image "Regenerate" control on galgame's GUI. v0.6
 //
 // mvu-helper renders each generated image in the message as:
 //   <span class="auto-img-wrap" data-rawtag="<pic …>"><img src="…"><span class="auto-img-regen …" role="button"></span></span>
@@ -22,7 +22,7 @@
 // floor announces the swap, image-regen-core decides: galgame's floor → leave it; an older floor still showing
 // the old image → paint the new one onto galgame's layers ourselves, in galgame's own sequence (paintStage).
 
-import { DOC, topWindow, log } from '../../env.js';
+import { DOC, topWindow, log, requestPageFrame } from '../../env.js';
 import { currentBgUrl } from './image-viewer.js';
 import { BACKDROP_URL_VARIABLE } from './image-viewer-core.js';
 import { basename, cssUrlValue, decideRegenRepaint } from './image-regen-core.js';
@@ -235,7 +235,7 @@ export function startImageRegen() {
   const observer = new MutationObserver(() => {
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(() => { scheduled = false; injectButton(); });
+    requestPageFrame(() => { scheduled = false; injectButton(); });
   });
   observer.observe(DOC.body, { childList: true, subtree: true });
   injectButton();

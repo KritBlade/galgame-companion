@@ -1,5 +1,5 @@
 // galgame-companion · background-manager — recency sort + bulk select/delete over galgame's own
-// Background Manager pane. v0.1
+// Background Manager pane. v0.2
 //
 // WHY THIS IS THE COMPANION'S BUG AND NOT galgame's (L7 — fix it where it hurts). galgame lists the
 // library in IndexedDB key order, i.e. alphabetically by scene name, and that reads perfectly well
@@ -22,7 +22,7 @@
 // apply" rather than to broken chrome. New classes here use the `companion-` prefix — NOT the older
 // `school-` one, which is a genre name inside a genre-blind module (see env.js SCRIPT_NAME).
 
-import { DOC, topWindow, log, warnToast } from '../../env.js';
+import { DOC, topWindow, log, warnToast, requestPageFrame } from '../../env.js';
 import { readBackgroundStamps, deleteBackgroundKeys } from './background-store.js';
 import { sortSceneNamesByRecency, restatedCount } from './background-manager-core.js';
 
@@ -237,7 +237,7 @@ export function startBackgroundManager() {
   const observer = new MutationObserver(() => {
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(() => { scheduled = false; patchAll(); });
+    requestPageFrame(() => { scheduled = false; patchAll(); });
   });
   observer.observe(DOC.body, { childList: true, subtree: true });
   patchAll();

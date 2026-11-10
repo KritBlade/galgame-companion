@@ -1,4 +1,4 @@
-// galgame-companion · meter-panel — the genre profile's live bars, drawn over galgame's stage. v0.3
+// galgame-companion · meter-panel — the genre profile's live bars, drawn over galgame's stage. v0.4
 //
 // GENRE-GATED, like next-block. Which bars exist, what they read and when the panel shows at all
 // come from the active genre profile (src/genre/<name>/ — School declares its intimacy meters there);
@@ -22,7 +22,7 @@
 // DISPLAY ONLY. The stage advances on click; the panel is pointer-events:none (style.js) so it can
 // never eat one.
 
-import { DOC, log } from '../../env.js';
+import { DOC, log, requestPageFrame } from '../../env.js';
 import { activeGenre } from '../../genre/index.js';
 import { latestStatData } from './live-stat-data.js';
 import { displayedFloor } from './stage-floors.js';
@@ -79,7 +79,7 @@ let scheduled = false;
 function schedule() {
   if (scheduled) return;
   scheduled = true;
-  requestAnimationFrame(() => {
+  requestPageFrame(() => {
     scheduled = false;
     try { redraw(); } catch (e) { log.error('meter-panel: redraw failed:', e); }
   });

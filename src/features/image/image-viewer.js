@@ -1,4 +1,4 @@
-// galgame-companion · image-viewer — a button that pops the CURRENT backdrop near-fullscreen. v0.2
+// galgame-companion · image-viewer — a button that pops the CURRENT backdrop near-fullscreen. v0.3
 //
 // galgame keeps the active scene image in the `--gal-bg-url` variable on .gal-bg-front / .gal-bg-base inside
 // #gal-global-overlay (front = the transition target, base = the settled image) — never in the layer's own
@@ -8,7 +8,7 @@
 // (same top-layer reason as menu-modal) so it shows over galgame's fullscreen stage. galgame stays untouched —
 // we only READ its background layers.
 
-import { DOC, log } from '../../env.js';
+import { DOC, log, requestPageFrame } from '../../env.js';
 import { currentFullscreenEl } from '../galgame-quirks/index.js';
 import { BACKDROP_URL_VARIABLE, displayedBackdropUrl } from './image-viewer-core.js';
 
@@ -109,7 +109,7 @@ export function startImageViewer() {
   const observer = new MutationObserver(() => {
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(() => { scheduled = false; injectButton(); });
+    requestPageFrame(() => { scheduled = false; injectButton(); });
   });
   observer.observe(DOC.body, { childList: true, subtree: true });
   injectButton();

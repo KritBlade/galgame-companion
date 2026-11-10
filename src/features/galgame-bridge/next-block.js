@@ -1,4 +1,4 @@
-// galgame-companion · next-block — surface a game's manual time-advance control on galgame's GUI. v1.1
+// galgame-companion · next-block — surface a game's manual time-advance control on galgame's GUI. v1.2
 //
 // GENRE-GATED. A manual block advance is not a universal idea — School has time blocks, most genres
 // do not — so both the PATH this drives and WHETHER THE CONTROL EXISTS come from the active genre
@@ -32,7 +32,7 @@
 // game-specific fact — which path — comes from the genre profile; School's PendingState.BlockDone is
 // one example of it, not the contract. Degrades to a warn and a reverted box, never a throw.
 
-import { DOC, topWindow, log } from '../../env.js';
+import { DOC, topWindow, log, requestPageFrame } from '../../env.js';
 import { refreshLocationTimePills } from './location-time-bridge.js';
 import { latestStatData } from './live-stat-data.js';
 import { activeGenre } from '../../genre/index.js';
@@ -158,7 +158,7 @@ export function startNextBlock() {
   const observer = new MutationObserver(() => {
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(() => { scheduled = false; injectInto(); });
+    requestPageFrame(() => { scheduled = false; injectInto(); });
   });
   observer.observe(DOC.body, { childList: true, subtree: true });
 

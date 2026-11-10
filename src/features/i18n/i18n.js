@@ -1,4 +1,4 @@
-// galgame-companion · i18n — GUI translation overlay for bigmalove/galgame. v0.3
+// galgame-companion · i18n — GUI translation overlay for bigmalove/galgame. v0.4
 // MutationObserver over the PARENT document + exact-match dictionary keyed by the RENDERED
 // Chinese text. Only replaces explicit dictionary/pattern hits, and never a node another
 // translator keyed — SillyTavern's own UI or another extension's (i18n-core.js) (GCP §2).
@@ -7,7 +7,7 @@
 // on-screen text (an error message inside a toast) gets the dictionary and every pattern too.
 // Harvest mode records every miss → __galI18nDump() downloads the key list (phase G1 loop).
 
-import { DOC, log } from '../../env.js';
+import { DOC, log, requestPageFrame } from '../../env.js';
 import { DICT, PATTERNS } from './i18n-dict.js';
 import { isKeyedByAnotherTranslator } from './i18n-core.js';
 
@@ -105,7 +105,7 @@ const observer = new MutationObserver((mutations) => {
   }
   if (!scheduled) {
     scheduled = true;
-    requestAnimationFrame(flush);
+    requestPageFrame(flush);
   }
 });
 

@@ -1,4 +1,4 @@
-// galgame-companion · toolbar — inject our Menu button into galgame's overlay. v0.2
+// galgame-companion · toolbar — inject our Menu button into galgame's overlay. v0.3
 // galgame has NO button API; we inject via DOM (GCP §3). A NEW data-action matches none of
 // galgame's per-action delegated handlers → inert to galgame, zero conflict. Reusing its own
 // classes (gal-footer-btn / gal-menu-btn) inherits styling + skins automatically.
@@ -13,7 +13,7 @@
 // top-right status pills anchor to it), so a direct-child button + corner CSS (style.js) sits clear
 // of every crowded row at any dialogue scale.
 
-import { DOC, log } from '../../env.js';
+import { DOC, log, requestPageFrame } from '../../env.js';
 import { openMenuModal } from './menu-modal.js';
 
 export const ACTION = 'school-stats';
@@ -70,7 +70,7 @@ export function startToolbar() {
   const observer = new MutationObserver(() => {
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(() => {
+    requestPageFrame(() => {
       scheduled = false;
       injectAll();
     });

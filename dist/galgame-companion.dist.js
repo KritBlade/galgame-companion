@@ -1,11 +1,14 @@
-// galgame-companion v0.9.26
+// galgame-companion v0.9.27
 (() => {
   // src/env.js
   var SCRIPT_NAME = "galgame-companion";
-  var VERSION = "0.9.26";
-  var BUILD = "eb31465";
+  var VERSION = "0.9.27";
+  var BUILD = "c58ab07";
   var DOC = typeof window !== "undefined" && window.parent && window.parent.document || (typeof document !== "undefined" ? document : null);
   var topWindow = typeof window !== "undefined" && (window.parent || window) || globalThis;
+  function requestPageFrame(callback) {
+    return topWindow.requestAnimationFrame(callback);
+  }
   var MVU_HELPER_EXT = "mvu-helper";
   function debugDomainOn(name) {
     try {
@@ -1517,7 +1520,7 @@
     }
     if (!scheduled) {
       scheduled = true;
-      requestAnimationFrame(flush);
+      requestPageFrame(flush);
     }
   });
   function startI18n() {
@@ -2178,7 +2181,7 @@
     const observer2 = new MutationObserver(() => {
       if (scheduled3) return;
       scheduled3 = true;
-      requestAnimationFrame(() => {
+      requestPageFrame(() => {
         scheduled3 = false;
         injectInto();
       });
@@ -2359,7 +2362,7 @@
   function schedule() {
     if (scheduled2) return;
     scheduled2 = true;
-    requestAnimationFrame(() => {
+    requestPageFrame(() => {
       scheduled2 = false;
       try {
         redraw();
@@ -2961,7 +2964,7 @@
     const observer2 = new MutationObserver(() => {
       if (scheduled3) return;
       scheduled3 = true;
-      requestAnimationFrame(() => {
+      requestPageFrame(() => {
         scheduled3 = false;
         injectAll();
       });
@@ -4548,7 +4551,7 @@ ${cot}` : cot;
     const observer2 = new MutationObserver(() => {
       if (scheduled3) return;
       scheduled3 = true;
-      requestAnimationFrame(() => {
+      requestPageFrame(() => {
         scheduled3 = false;
         injectButton();
       });
@@ -4757,7 +4760,7 @@ ${cot}` : cot;
     const observer2 = new MutationObserver(() => {
       if (scheduled3) return;
       scheduled3 = true;
-      requestAnimationFrame(() => {
+      requestPageFrame(() => {
         scheduled3 = false;
         injectButton2();
       });
@@ -4970,7 +4973,7 @@ ${cot}` : cot;
     const observer2 = new MutationObserver(() => {
       if (scheduled3) return;
       scheduled3 = true;
-      requestAnimationFrame(() => {
+      requestPageFrame(() => {
         scheduled3 = false;
         patchAll();
       });

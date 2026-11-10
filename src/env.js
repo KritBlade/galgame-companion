@@ -1,4 +1,4 @@
-// galgame-companion · env — shared constants + parent-document access + logging. v0.3
+// galgame-companion · env — shared constants + parent-document access + logging. v0.4
 // The companion runs in its OWN Tavern-Helper iframe (same TH runtime as galgame; NOT an ST
 // extension). galgame renders its GUI into the PARENT SillyTavern document — same origin,
 // so we reach it via window.parent.document (GCP §1).
@@ -49,6 +49,15 @@ export const DOC =
 
 export const topWindow =
   (typeof window !== 'undefined' && (window.parent || window)) || globalThis;
+
+// THE PAGE'S FRAME CLOCK, never this iframe's. Tavern Helper hosts every script in a display:none
+// iframe, and Firefox never runs requestAnimationFrame callbacks in a display:none document: a bare
+// requestAnimationFrame here never fires there, so an observer batched on it goes dead after its
+// first mutation (its `scheduled` latch never clears). The ST page is the document on screen, so its
+// clock ticks in every browser. galgame schedules on the same clock (its topWindow.requestAnimationFrame).
+export function requestPageFrame(callback) {
+  return topWindow.requestAnimationFrame(callback);
+}
 
 // ── logging ──────────────────────────────────────────────────────────────────
 // Standalone TH script → no core/log.js here (mvu-helper is a separate bundle in a separate runtime;
