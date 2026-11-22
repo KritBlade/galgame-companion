@@ -688,8 +688,8 @@ export function synthesizeEnvelope(raw) {
 //
 // The reply is finished once the turn is no longer busy, and at mvu-helper's last call: mvu-helper writes a
 // reply only when its text is final — the turn's write after its POST pass, and every later write (a picture
-// landing, a regenerate, a hand-in written on its own) after the turn (mvu-helper devdoc/reply-redraw-api.md
-// §2 and §5). So at the last call the repair goes into mvu-helper's write, not into a write of ours after it
+// landing, a regenerate, a hand-in written on its own) after the turn (mvu-helper devdoc/reply-redraw.md
+// API2 and API5). So at the last call the repair goes into mvu-helper's write, not into a write of ours after it
 // that would re-render the reply and save the chat once more.
 //
 // A reply deferred for one of them WHILE the turn was busy is owed one re-shape when the turn finishes, unless

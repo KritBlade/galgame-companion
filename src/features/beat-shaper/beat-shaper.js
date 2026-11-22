@@ -371,7 +371,7 @@ function reportShape(id, stats, settledRounds = 0) {
 
 // ── mvu-helper's last call: the shaping joins mvu-helper's one write ─────────
 // mvu-helper writes a finished reply once per turn, and before every write it asks the extensions for their
-// edits (its doc/reply-redraw-api.md). The shaping is a presentation edit there, so on a picture turn the
+// edits (its devdoc/reply-redraw.md Part B). The shaping is a presentation edit there, so on a picture turn the
 // scene binding lands in mvu-helper's write instead of a write of our own right after it, and so does the
 // envelope repair: the reply is finished at every last call (core §4d). Our MESSAGE_RECEIVED first shape and
 // our MESSAGE_UPDATED pass stay: after mvu-helper's write the pass finds the text already shaped and writes
