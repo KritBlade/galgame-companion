@@ -24,7 +24,22 @@ import 'https://cdn.jsdelivr.net/gh/KritBlade/galgame-companion/dist/galgame-com
 
 That's the generic URL. It always loads the newest release, so you never have to edit the entry again.
 
-The one catch: jsDelivr caches it for up to **12 hours**, so a new release can take that long to reach you. To get it right away, run `curl https://purge.jsdelivr.net/gh/KritBlade/galgame-companion/dist/galgame-companion.dist.js`, then reload SillyTavern.
+The one catch: your browser keeps the copy it downloaded for up to **7 days**, and it won't ask for a newer one, not even on a hard reload (Ctrl+F5). To get a new release right away, open the browser console on the SillyTavern tab itself (F12, context `top`) and paste:
+
+```js
+(async () => {
+  const urls = [...document.querySelectorAll('iframe[id^="TH-script"]')].map(f => (f.srcdoc.match(/https?:\/\/[^'"\s]*galgame-companion[^'"\s]*/) || [])[0]).filter(Boolean);
+  const loaded = window.__galgameCompanion ? `${__galgameCompanion.version} build ${__galgameCompanion.build}` : 'not loaded';
+  const refreshed = [];
+  for (const url of urls) {
+    const text = await (await fetch(url, { cache: 'reload' })).text();
+    refreshed.push(`${url} -> ${(text.match(/var VERSION = "([^"]*)"/) || [])[1]}`);
+  }
+  console.log('loaded now:', loaded, '\nimports:', urls, '\ncache now holds:', refreshed);
+})()
+```
+
+It finds the address your script entry imports, downloads a fresh copy of it, and prints the version it got. Then reload SillyTavern. The browser keeps one copy per address, so refreshing any other address changes nothing; that's why the snippet reads yours. If `cache now holds` still shows the old version, jsDelivr hasn't picked up the new release yet (that can take up to 12 hours). Run `curl https://purge.jsdelivr.net/gh/KritBlade/galgame-companion/dist/galgame-companion.dist.js` first, then paste the snippet again.
 
 **Pinned to one release,** for a card you ship, so it never changes under your players:
 
