@@ -22,9 +22,9 @@ In Tavern Helper's script library, add a new script AFTER the galgame entry:
 import 'https://cdn.jsdelivr.net/gh/KritBlade/galgame-companion/dist/galgame-companion.dist.js'
 ```
 
-That's the generic URL. It always loads the newest release, so you never have to edit the entry again.
+That's the generic URL. It always loads the newest release, so you never have to edit the entry again. Your browser keeps the copy it downloaded for up to **7 days**, and it won't ask for a newer one, not even on a hard reload (Ctrl+F5). So galgame-companion checks its own address on every load, and reloads SillyTavern once when a newer release comes back, see [release-refresh](#release-refresh-always-the-newest-release).
 
-The one catch: your browser keeps the copy it downloaded for up to **7 days**, and it won't ask for a newer one, not even on a hard reload (Ctrl+F5). To get a new release right away, open the browser console on the SillyTavern tab itself (F12, context `top`) and paste:
+If the console still shows the old version after a reload, open the browser console on the SillyTavern tab itself (F12, context `top`) and paste:
 
 ```js
 (async () => {
@@ -44,10 +44,10 @@ It finds the address your script entry imports, downloads a fresh copy of it, an
 **Pinned to one release,** for a card you ship, so it never changes under your players:
 
 ```js
-import 'https://cdn.jsdelivr.net/gh/KritBlade/galgame-companion@v0.9.28/dist/galgame-companion.dist.js'
+import 'https://cdn.jsdelivr.net/gh/KritBlade/galgame-companion@v0.9.29/dist/galgame-companion.dist.js'
 ```
 
-`@v0.9.28` is the release. To update, bump the number.
+`@v0.9.29` is the release. To update, bump the number.
 
 When it loads, the console prints one line, `[galgame-companion] v<version> · build <hash>`, and `window.__galgameCompanion` is there. That's how you know it's running, and which release you got.
 
@@ -115,6 +115,14 @@ It runs on every new and edited AI reply, and only when galgame is installed. Wi
 - **Reply length.** galgame's format rule caps paragraphs and carries a sample reply. Both are cut for that prompt, so your card's preset decides how long a reply is. A TTS rule stays whole.
 - **Peek at the backdrop.** On the newest reply, a click outside a styled card, like a terminal or a text message, hides the reply and shows the backdrop with galgame's Regen and Free chat buttons. The next click brings it back.
 
+### release-refresh: always the newest release
+
+- **On every load,** galgame-companion asks jsDelivr again for the address its script entry imports. An unchanged file costs a few hundred bytes, and a new release replaces the copy your browser keeps.
+- **A newer release reloads SillyTavern once,** so it runs now, not on your next reload. It waits at least 5 seconds after the page comes up, and until no turn is running (MVU Helper's PRE and POST calls count) and the message box is empty. A page still busy a minute in keeps the new release for your next reload.
+- **It never loops.** A tab reloads at most twice for one release, and the second time it downloads the file outright first. If the browser still serves the old copy after that, it stops and says so in the console.
+- **A pinned address stays put:** a `@v<version>` or commit pin, and a local dev server, are never checked.
+- **The console says why it reloaded:** `release-refresh: v<new> is out and this tab runs v<old> — reloading SillyTavern to run it`.
+
 ### Display defaults
 
 On first run, galgame-companion sets galgame's display settings the way the card was designed, so the visual novel needs no setup:
@@ -150,7 +158,7 @@ galgame-companion doesn't check for MVU Helper. Every feature just does what it 
 
 | Needs | Features |
 | --- | --- |
-| galgame only | the English GUI, display defaults, every quirk fix, the picture viewer, the Background Manager fixes, story choices, reply shaping |
+| galgame only | the English GUI, display defaults, every quirk fix, the picture viewer, the Background Manager fixes, story choices, reply shaping, the release check |
 | MVU | the location and time pills, the meter panel, the Next Block state, the state pushed to the status menu |
 | MVU Helper | the status menu, pictures as backdrops and Regenerate, writing Next Block, picking the genre profile, PRE and POST in the "Generating" popup, translated pill labels |
 
@@ -172,6 +180,7 @@ A pinned tag is how you update, so the version in `package.json`, the git tag an
 2. Commit.
 3. Tag that commit `v<version>`.
 4. Push the commit AND the tag.
+5. Purge jsDelivr's copy of the generic address and of `@main` (`curl https://purge.jsdelivr.net/gh/KritBlade/galgame-companion/dist/galgame-companion.dist.js`, and the same with `galgame-companion@main`), so the release check finds the new release within minutes, not 12 hours.
 
 A bump with no tag ships nothing, and a stale pin keeps every card on the old build.
 

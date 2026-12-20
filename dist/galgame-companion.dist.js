@@ -1,9 +1,9 @@
-// galgame-companion v0.9.28
+// galgame-companion v0.9.29
 (() => {
   // src/env.js
   var SCRIPT_NAME = "galgame-companion";
-  var VERSION = "0.9.28";
-  var BUILD = "3f365d9";
+  var VERSION = "0.9.29";
+  var BUILD = "c0508f5";
   var DOC = typeof window !== "undefined" && window.parent && window.parent.document || (typeof document !== "undefined" ? document : null);
   var topWindow = typeof window !== "undefined" && (window.parent || window) || globalThis;
   function requestPageFrame(callback) {
@@ -5003,6 +5003,168 @@ ${cot}` : cot;
     log.image("background-manager active");
   }
 
+  // src/features/release-refresh/release-refresh-core.js
+  var COMPANION_ADDRESS = /https?:\/\/[^'"\s]*galgame-companion[^'"\s]*/;
+  var PINNED_REF = /^(v?\d+(\.\d+)*|[0-9a-f]{7,40})$/;
+  var BUNDLE_VERSION = /\bvar VERSION = "([^"]+)"/;
+  var MAX_RELOADS_PER_RELEASE = 2;
+  function findCompanionAddress(srcdoc) {
+    if (typeof srcdoc !== "string") return null;
+    const match = srcdoc.match(COMPANION_ADDRESS);
+    return match ? match[0] : null;
+  }
+  function isRefreshableAddress(address) {
+    let url;
+    try {
+      url = new URL(address);
+    } catch (e) {
+      return false;
+    }
+    if (url.hostname !== "cdn.jsdelivr.net") return false;
+    const repo = url.pathname.split("/")[3] || "";
+    const at = repo.indexOf("@");
+    if (at < 0) return true;
+    return !PINNED_REF.test(repo.slice(at + 1));
+  }
+  function bundleVersion(text) {
+    if (typeof text !== "string") return null;
+    const match = text.match(BUNDLE_VERSION);
+    return match ? match[1] : null;
+  }
+  function isNewerVersion(candidate, running) {
+    const parse = (version) => typeof version === "string" && /^\d+(\.\d+)*$/.test(version) ? version.split(".").map(Number) : null;
+    const a = parse(candidate);
+    const b = parse(running);
+    if (!a || !b) return false;
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      const difference = (a[i] || 0) - (b[i] || 0);
+      if (difference !== 0) return difference > 0;
+    }
+    return false;
+  }
+  function planReload(marker, running, fetched) {
+    if (!isNewerVersion(fetched, running)) return { action: "none" };
+    const made = marker && marker.release === fetched ? Number(marker.reloads) || 0 : 0;
+    if (made >= MAX_RELOADS_PER_RELEASE) return { action: "give-up", reloads: made };
+    return { action: "reload", reloads: made + 1, redownload: made > 0 };
+  }
+
+  // src/features/release-refresh/release-refresh.js
+  var RELOAD_MARKER2 = "galgame-companion_release_reload";
+  var RELOAD_AFTER_MS = 5e3;
+  var RELOAD_RETRY_MS = 5e3;
+  var RELOAD_DEADLINE_MS = 6e4;
+  function ownScriptSource() {
+    try {
+      return typeof window !== "undefined" && window.frameElement && window.frameElement.srcdoc || null;
+    } catch (e) {
+      log.warn("release-refresh: could not read the script entry this companion runs from — no release check:", e);
+      return null;
+    }
+  }
+  function sessionStore2() {
+    try {
+      return topWindow.sessionStorage;
+    } catch (e) {
+      log.warn("release-refresh: sessionStorage unreachable — no reload, so none can repeat:", e);
+      return null;
+    }
+  }
+  function readMarker(store) {
+    try {
+      const raw = store.getItem(RELOAD_MARKER2);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      log.warn("release-refresh: reload marker unreadable — counting this release from zero:", e);
+      return null;
+    }
+  }
+  async function fetchVersion(address, cacheMode) {
+    try {
+      const response = await fetch(address, { cache: cacheMode });
+      if (!response.ok) {
+        log.warn(`release-refresh: ${address} answered ${response.status} — no release check this load`);
+        return null;
+      }
+      const version = bundleVersion(await response.text());
+      if (!version) log.warn(`release-refresh: no VERSION in what ${address} returned — no release check this load`);
+      return version;
+    } catch (e) {
+      log.warn(`release-refresh: could not fetch ${address} — no release check this load:`, e);
+      return null;
+    }
+  }
+  function playerIsTyping() {
+    const box = DOC && DOC.getElementById("send_textarea");
+    return Boolean(box && box.value && box.value.trim());
+  }
+  function reloadWhenQuiet(startedAt, store, release, reloads) {
+    const attempt = () => {
+      const age = Date.now() - startedAt;
+      if (age < RELOAD_AFTER_MS) {
+        setTimeout(attempt, RELOAD_AFTER_MS - age);
+        return;
+      }
+      if (isTurnBusy() || playerIsTyping()) {
+        if (age + RELOAD_RETRY_MS > RELOAD_DEADLINE_MS) {
+          log.warn(`release-refresh: v${release} is downloaded, but the page stayed busy (a turn running or a message typed) — it runs from your next reload`);
+          return;
+        }
+        setTimeout(attempt, RELOAD_RETRY_MS);
+        return;
+      }
+      try {
+        store.setItem(RELOAD_MARKER2, JSON.stringify({ release, reloads }));
+      } catch (e) {
+        log.warn(`release-refresh: could not record the reload — v${release} runs from your next reload instead:`, e);
+        return;
+      }
+      log.warn(`release-refresh: v${release} is out and this tab runs v${VERSION} — reloading SillyTavern to run it`);
+      topWindow.location.reload();
+    };
+    attempt();
+  }
+  async function checkForRelease(address, startedAt, store) {
+    const marker = readMarker(store);
+    const fetched = await fetchVersion(address, "no-cache");
+    if (!fetched) return;
+    const plan = planReload(marker, VERSION, fetched);
+    if (plan.action === "none") {
+      if (marker) {
+        try {
+          store.removeItem(RELOAD_MARKER2);
+        } catch (e) {
+          log.warn("release-refresh: could not clear the reload marker:", e);
+        }
+        if (marker.release === VERSION) log.info(`release-refresh: now running v${VERSION}`);
+      }
+      return;
+    }
+    if (plan.action === "give-up") {
+      log.warn(
+        `release-refresh: v${fetched} is out, but this tab still runs v${VERSION} after ${MAX_RELOADS_PER_RELEASE} reloads: the browser keeps serving its old copy. Clearing the browser's cached files gets the new release.`
+      );
+      return;
+    }
+    if (plan.redownload && !await fetchVersion(address, "reload")) return;
+    reloadWhenQuiet(startedAt, store, fetched, plan.reloads);
+  }
+  function startReleaseRefresh() {
+    const startedAt = Date.now();
+    const address = findCompanionAddress(ownScriptSource());
+    if (!address) {
+      log.info("release-refresh: no companion address in this script entry — no release check");
+      return;
+    }
+    if (!isRefreshableAddress(address)) {
+      log.info(`release-refresh: ${address} is pinned or local — no release check`);
+      return;
+    }
+    const store = sessionStore2();
+    if (!store) return;
+    checkForRelease(address, startedAt, store).catch((e) => log.warn("release-refresh: the release check failed:", e));
+  }
+
   // src/app/index.js
   console.log(`[${SCRIPT_NAME}] v${VERSION} · build ${BUILD}`);
   try {
@@ -5035,6 +5197,7 @@ ${cot}` : cot;
   startImageViewer();
   startImageRegen();
   startBackgroundManager();
+  startReleaseRefresh();
   logActiveGenre();
   log.info(`v${VERSION} ready`);
 })();

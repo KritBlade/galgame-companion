@@ -1,5 +1,5 @@
 // ============================================================
-// galgame-companion — a HUD layer over bigmalove/galgame for MVU cards. v0.5
+// galgame-companion — a HUD layer over bigmalove/galgame for MVU cards. v0.6
 // ------------------------------------------------------------
 // A Tavern-Helper script (SAME runtime as galgame — NOT an ST extension). Third
 // independent entry in TH's script library alongside galgame + mvu; reaches galgame's
@@ -19,6 +19,7 @@ import { startFullscreenGuard, startGeneratingIndicator, startFreeInputPatch, st
 import { startImageSeam, startImageViewer, startImageRegen, startBackgroundManager } from '../features/image/index.js';
 import { startBeatShaper, startPromptBeatStrip } from '../features/beat-shaper/index.js';
 import { startChoices, startLocationTimeBridge, startNextBlock, startMeterPanel } from '../features/galgame-bridge/index.js';
+import { startReleaseRefresh } from '../features/release-refresh/index.js';
 import { logActiveGenre } from '../genre/index.js';
 
 // WHICH BUILD IS RUNNING — deliberately UNGATED (not log.info, which needs DEBUG). This is the
@@ -67,6 +68,7 @@ startMeterPanel();         // the genre profile's live bars over the stage (Scho
 startImageViewer();        // top-right button → near-full-viewport lightbox of galgame's current backdrop image
 startImageRegen();         // top-right button (under 🖼) → click mvu-helper's regen control for the current backdrop
 startBackgroundManager();  // galgame's Background Manager pane: sort newest-first + bulk select/delete (our unique scene names made its A-Z order useless)
+startReleaseRefresh();     // re-check the companion's own address; a later release reloads the page once, when it is quiet (after startGeneratingIndicator: it reads isTurnBusy)
 // G3: StatusMenu bridge wires into menu-modal.js
 // G4b: image-seam writer (saveBackground keyed by nearest-preceding <background scene>)
 
