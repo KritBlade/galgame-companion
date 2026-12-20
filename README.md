@@ -29,10 +29,10 @@ The one catch: jsDelivr caches it for up to **12 hours**, so a new release can t
 **Pinned to one release,** for a card you ship, so it never changes under your players:
 
 ```js
-import 'https://cdn.jsdelivr.net/gh/KritBlade/galgame-companion@v0.9.27/dist/galgame-companion.dist.js'
+import 'https://cdn.jsdelivr.net/gh/KritBlade/galgame-companion@v0.9.28/dist/galgame-companion.dist.js'
 ```
 
-`@v0.9.27` is the release. To update, bump the number.
+`@v0.9.28` is the release. To update, bump the number.
 
 When it loads, the console prints one line, `[galgame-companion] v<version> · build <hash>`, and `window.__galgameCompanion` is there. That's how you know it's running, and which release you got.
 
@@ -46,7 +46,7 @@ galgame's buttons and menus are in Chinese. galgame-companion translates them in
 
 - **Only exact matches are replaced,** from a dictionary of whole strings plus a few patterns. A string the dictionary doesn't know stays Chinese, so a new galgame release never gets a wrong translation.
 - **Text and attributes:** the text itself, and the `placeholder`, `title` and `aria-label` of every element.
-- **Never someone else's text.** A node another translator keyed, with `data-i18n`, `data-i18n-title` or `data-i18n-placeholder`, is never touched, and neither is anything inside it. That's SillyTavern's own UI and other extensions' panels.
+- **Never someone else's text.** What another translator keyed is never touched. That's SillyTavern's own UI and other extensions' panels. A text key (`data-i18n="key"`) keys the element's text, so that element and everything inside it is left alone. An attribute key (`data-i18n="[title]key"`, `data-i18n-title`, `data-i18n-placeholder`) keys only that one attribute of that one element. SillyTavern keys the chat container's empty-chat hint this way, and galgame's own buttons inside the chat still get translated.
 
 ### menu: the status menu inside galgame
 

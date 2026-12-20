@@ -1,9 +1,9 @@
-// galgame-companion v0.9.27
+// galgame-companion v0.9.28
 (() => {
   // src/env.js
   var SCRIPT_NAME = "galgame-companion";
-  var VERSION = "0.9.27";
-  var BUILD = "c58ab07";
+  var VERSION = "0.9.28";
+  var BUILD = "3f365d9";
   var DOC = typeof window !== "undefined" && window.parent && window.parent.document || (typeof document !== "undefined" ? document : null);
   var topWindow = typeof window !== "undefined" && (window.parent || window) || globalThis;
   function requestPageFrame(callback) {
@@ -1435,9 +1435,29 @@
   ];
 
   // src/features/i18n/i18n-core.js
-  var KEYED_BY_ANOTHER_TRANSLATOR = "[data-i18n],[data-i18n-title],[data-i18n-placeholder]";
-  function isKeyedByAnotherTranslator(element) {
-    return !!(element && typeof element.closest === "function" && element.closest(KEYED_BY_ANOTHER_TRANSLATOR));
+  var ATTRIBUTE_KEY = /^\[(\S+)\](.+)/;
+  function i18nKeys(element) {
+    const value = element.getAttribute("data-i18n");
+    if (value === null) return [];
+    return value.split(";").map((key) => key.trim()).filter((key) => key !== "");
+  }
+  function keysItsText(element) {
+    return i18nKeys(element).some((key) => !ATTRIBUTE_KEY.test(key));
+  }
+  function keysItsAttribute(element, name) {
+    if (element.hasAttribute(`data-i18n-${name}`)) return true;
+    return i18nKeys(element).some((key) => key.match(ATTRIBUTE_KEY)?.[1] === name);
+  }
+  function isTextKeyedByAnotherTranslator(element) {
+    if (!element || typeof element.closest !== "function") return false;
+    for (let at = element.closest("[data-i18n]"); at; at = at.parentElement?.closest("[data-i18n]") ?? null) {
+      if (keysItsText(at)) return true;
+    }
+    return false;
+  }
+  function isAttributeKeyedByAnotherTranslator(element, name) {
+    if (!element || typeof element.closest !== "function") return false;
+    return keysItsAttribute(element, name) || isTextKeyedByAnotherTranslator(element);
   }
 
   // src/features/i18n/i18n.js
@@ -1481,14 +1501,14 @@
     return translate(text) ?? text;
   }
   function doTextNode(node) {
-    if (isKeyedByAnotherTranslator(node.parentElement)) return;
+    if (isTextKeyedByAnotherTranslator(node.parentElement)) return;
     const out = translate(node.nodeValue);
     if (out !== null && out !== node.nodeValue) node.nodeValue = out;
   }
   function doAttrs(el) {
-    if (isKeyedByAnotherTranslator(el)) return;
     for (const name of ATTRS) {
       if (!el.hasAttribute || !el.hasAttribute(name)) continue;
+      if (isAttributeKeyedByAnotherTranslator(el, name)) continue;
       const out = translate(el.getAttribute(name));
       if (out !== null) el.setAttribute(name, out);
     }
